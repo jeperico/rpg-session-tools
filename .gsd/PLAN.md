@@ -1,172 +1,247 @@
-# Implement Week 3: Runebind — Quest Codex Shortener API
+# Implement Week 4: Chroniclekeep — Campaign Timeline API
 
 ## Objective
 
-Build a REST API in PHP 8.3 with SQLite storage, manual JWT Bearer auth, and controller-based routing where GMs register/login to create quests (assigned short rune codes) and players resolve runes publicly — 10 files, no Composer, no framework.
+Build a full-architecture REST API in PHP 8.3 under `week-4/` with Composer PSR-4 autoloading, PHPUnit tests, SQLite persistence, JWT auth, CampaignEvent CRUD with state machine and prerequisite validation, timeline/critical-path endpoints, and pagination.
 
 ## Files to touch
 
-- create: `week-3/config.php`
-- create: `week-3/Database.php`
-- create: `week-3/helpers.php`
-- create: `week-3/AuthService.php`
-- create: `week-3/QuestDanger.php`
-- create: `week-3/QuestRepository.php`
-- create: `week-3/QuestService.php`
-- create: `week-3/controllers/AuthController.php`
-- create: `week-3/controllers/QuestController.php`
-- create: `week-3/index.php`
+- `week-4/composer.json` — create
+- `week-4/phpunit.xml` — create
+- `week-4/.env` — create
+- `week-4/.env.example` — create
+- `week-4/.gitignore` — create
+- `week-4/public/index.php` — create
+- `week-4/src/Enum/EventType.php` — create
+- `week-4/src/Enum/EventStatus.php` — create
+- `week-4/src/Exception/ValidationException.php` — create
+- `week-4/src/Exception/StateTransitionException.php` — create
+- `week-4/src/Exception/NotFoundException.php` — create
+- `week-4/src/Model/CampaignEvent.php` — create
+- `week-4/src/Repository/EventRepository.php` — create
+- `week-4/src/Service/AuthService.php` — create
+- `week-4/src/Service/EventService.php` — create
+- `week-4/src/Service/TimelineService.php` — create
+- `week-4/src/Http/JsonResponse.php` — create
+- `week-4/src/Http/Router.php` — create
+- `week-4/tests/Enum/EventStatusTest.php` — create
+- `week-4/tests/Model/CampaignEventTest.php` — create
+- `week-4/tests/Service/EventServiceTest.php` — create
+- `week-4/tests/Service/TimelineServiceTest.php` — create
 
 ## Steps
 
-1. **Create `week-3/config.php`** — Constants: `DB_PATH` (SQLite file path via `__DIR__`), `JWT_SECRET` (hardcoded dev key), `JWT_EXPIRY` (3600 seconds).
+### 1. Project scaffolding & config
 
-2. **Create `week-3/Database.php`** — Singleton class with `static getInstance(): PDO`. On first call: creates PDO with SQLite, sets `ERRMODE_EXCEPTION`, enables WAL journal mode, runs `CREATE TABLE IF NOT EXISTS` for `gm_users` and `quests` tables per schema.
+**File:** `week-4/composer.json`
+```
+- PSR-4: "App\\" → "src/", "App\\Tests\\" → "tests/"
+- require: php >=8.3, vlucas/phpdotenv ^5.6
+- require-dev: phpunit/phpunit ^11.0
+```
 
-3. **Create `week-3/helpers.php`** — Procedural helper functions:
-   - `jsonResponse(int $status, mixed $data, ?string $error): never` — sets HTTP status, outputs `{"success","data","error"}` envelope, exits.
-   - `getRequestBody(): string` — returns `file_get_contents('php://input')`.
-   - `getAuthToken(): ?string` — extracts Bearer token from `Authorization` header, returns null if missing/malformed.
+**File:** `week-4/phpunit.xml`
+```
+- Bootstrap: vendor/autoload.php
+- Test directory: tests/
+```
 
-4. **Create `week-3/AuthService.php`** — Class with static methods:
-   - `hashPassword(string $pw): string` — `password_hash()` with Argon2id.
-   - `verifyPassword(string $pw, string $hash): bool` — `password_verify()`.
-   - `createToken(int $userId, string $username): string` — builds JWT with base64url header+payload, HMAC-SHA256 signature.
-   - `validateToken(string $token): ?array` — splits, verifies signature with `hash_equals()`, checks expiry, returns payload or null.
-   - Private helper: `base64urlEncode(string $data): string`, `base64urlDecode(string $data): string`.
+**File:** `week-4/.env` / `week-4/.env.example`
+```
+- DB_PATH, JWT_SECRET, JWT_EXPIRY, APP_DEBUG
+```
 
-5. **Create `week-3/QuestDanger.php`** — Backed string enum `QuestDanger` with cases: `Trivial = 'Trivial'`, `Dangerous = 'Dangerous'`, `Lethal = 'Lethal'`, `Mythic = 'Mythic'`. Static method `tryFromName(string $value): ?self` using `tryFrom()`.
+**File:** `week-4/.gitignore`
+```
+- vendor/, .env, *.db
+```
 
-6. **Create `week-3/QuestRepository.php`** — Class with methods (all using prepared statements):
-   - `createUser(string $username, string $passwordHash): int` — INSERT into gm_users, returns id.
-   - `findUserByUsername(string $username): ?array` — SELECT from gm_users.
-   - `createQuest(string $runeCode, string $title, string $description, int $rewardGold, string $dangerLevel, string $location, int $createdBy): array` — INSERT into quests, returns full row.
-   - `findAllQuests(): array` — SELECT all quests.
-   - `findQuestByRune(string $runeCode): ?array` — SELECT by rune_code.
-   - `incrementAcceptCount(string $runeCode): void` — UPDATE accept_count + 1.
-   - `deleteQuest(string $runeCode): void` — DELETE by rune_code.
-   - `runeExists(string $runeCode): bool` — check if rune_code is taken.
+### 2. Enums
 
-7. **Create `week-3/QuestService.php`** — Class with static methods:
-   - `generateRuneCode(QuestRepository $repo): string` — generates random 4-char uppercase alphanumeric, retries on collision.
-   - `validateQuestData(array $data): array` — validates all 5 fields (title max 120, description max 2000, reward_gold > 0, danger_level in enum, location max 100), returns array of error strings.
+**File:** `week-4/src/Enum/EventType.php`
+- Namespace: `App\Enum`
+- Backed string enum: Combat, Exploration, Social, Puzzle, Travel
 
-8. **Create `week-3/controllers/AuthController.php`** — Class with static methods:
-   - `register(): never` — validates JSON with `json_validate()`, checks username (3+ chars) and password (4+ chars), hashes password, creates user, returns 201.
-   - `login(): never` — validates JSON, finds user, verifies password, returns JWT token with 200.
+**File:** `week-4/src/Enum/EventStatus.php`
+- Namespace: `App\Enum`
+- Backed string enum: Planned, Active, Resolved, Retconned, Cancelled
+- Method: `canTransitionTo(self $new): bool` — implements state machine
+- Transitions: Planned→{Active,Cancelled}, Active→{Resolved,Retconned,Cancelled}, terminals have none
 
-9. **Create `week-3/controllers/QuestController.php`** — Class with static methods:
-   - `create(): never` — requires auth (validates JWT), validates JSON with `json_validate()`, validates fields via QuestService, generates rune, creates quest, returns 201.
-   - `list(): never` — no auth, returns all quests with 200.
-   - `resolve(string $runeCode): never` — no auth, finds quest by rune, increments accept_count, returns quest with 200. Returns 404 if not found.
-   - `delete(string $runeCode): never` — requires auth, verifies JWT user owns the quest (created_by matches sub), deletes, returns 200. Returns 403 if not owner, 404 if not found.
+### 3. Exceptions
 
-10. **Create `week-3/index.php`** — Front controller:
-    - `declare(strict_types=1)`, require_once all files.
-    - Set `Content-Type: application/json` header.
-    - Extract method and path from `$_SERVER`.
-    - Route using if/elseif with `preg_match` for rune segments:
-      - `POST /register` → `AuthController::register()`
-      - `POST /login` → `AuthController::login()`
-      - `POST /quests` → `QuestController::create()`
-      - `GET /quests` (exact) → `QuestController::list()`
-      - `GET /quests/{rune}` → `QuestController::resolve($rune)`
-      - `DELETE /quests/{rune}` → `QuestController::delete($rune)`
-      - Default → 404 jsonResponse
-    - Pattern: `#^/quests/([A-Z0-9]+)$#i`
+**File:** `week-4/src/Exception/ValidationException.php`
+- Namespace: `App\Exception`
+- Extends `\RuntimeException`
+
+**File:** `week-4/src/Exception/StateTransitionException.php`
+- Namespace: `App\Exception`
+- Extends `\RuntimeException`
+
+**File:** `week-4/src/Exception/NotFoundException.php`
+- Namespace: `App\Exception`
+- Extends `\RuntimeException`
+
+### 4. Model
+
+**File:** `week-4/src/Model/CampaignEvent.php`
+- Namespace: `App\Model`
+- Typed constants: `TITLE_MAX_LENGTH = 200`, `DESC_MAX_LENGTH = 5000`, `NARRATIVE_MAX_LENGTH = 1000`
+- Properties: id, title, description, goal, conflict, cliffhanger, type, status, createdAt, scheduledAt, prerequisiteIds, createdBy
+- Constructor with validation (throws `ValidationException`)
+- Methods: `updateStatus(EventStatus $new, array $resolvedPrerequisiteIds = []): void`, `toArray(): array`
+
+### 5. Repository
+
+**File:** `week-4/src/Repository/EventRepository.php`
+- Namespace: `App\Repository`
+- Constructor: `__construct(PDO $pdo)` — auto-creates tables (events, event_prerequisites, gm_users)
+- Methods: `create(CampaignEvent): CampaignEvent`, `findById(int): ?CampaignEvent`, `findAll(int $page, int $perPage): array`, `update(CampaignEvent): CampaignEvent`, `delete(int): bool`, `findPrerequisites(int): array`, `findDependents(int): array`, `getResolvedIds(array): array`, `findAllByStatus(EventStatus): array`
+- Pagination via LIMIT/OFFSET + COUNT(*), returns `['items'=>[], 'total'=>int, 'page'=>int, 'per_page'=>int]`
+- All queries use prepared statements with named params
+
+### 6. Auth service
+
+**File:** `week-4/src/Service/AuthService.php`
+- Namespace: `App\Service`
+- Constructor: `__construct(PDO $pdo, string $jwtSecret, int $jwtExpiry)`
+- Methods: `register(string $username, string $password): array`, `login(string $username, string $password): string`, `validateToken(string $token): ?array`
+- Reuse week-3 JWT pattern (HMAC-SHA256, base64url, manual encode/decode)
+- Password hashing: Argon2id
+- Auto-creates gm_users table if needed (or rely on EventRepository init)
+
+### 7. Event service
+
+**File:** `week-4/src/Service/EventService.php`
+- Namespace: `App\Service`
+- Constructor: `__construct(EventRepository $repo)`
+- Methods: `create(array $data, int $userId): CampaignEvent`, `update(int $id, array $data, int $userId): CampaignEvent`, `changeStatus(int $id, EventStatus $newStatus, int $userId): CampaignEvent`, `delete(int $id, int $userId): void`
+- Validates input arrays, checks ownership on mutations, delegates to model for state transitions
+- For changeStatus: if transitioning to Active, verifies all prerequisites are Resolved via repo
+
+### 8. Timeline service
+
+**File:** `week-4/src/Service/TimelineService.php`
+- Namespace: `App\Service`
+- Constructor: `__construct(EventRepository $repo)`
+- Methods: `canActivate(int $eventId): bool`, `getCriticalPath(): array`, `getTimeline(int $page, int $perPage): array`
+- `canActivate`: checks all prerequisiteIds are in Resolved status
+- `getCriticalPath`: finds non-terminal events that have dependents not yet Resolved (blockers)
+- `getTimeline`: chronological paginated list ordered by scheduled_at/created_at
+
+### 9. HTTP layer
+
+**File:** `week-4/src/Http/JsonResponse.php`
+- Namespace: `App\Http`
+- Static method: `send(array $data = null, ?string $error = null, int $status = 200, ?array $meta = null): never`
+- Envelope: `{success: bool, data: mixed, error: ?string, meta: ?object}`
+
+**File:** `week-4/src/Http/Router.php`
+- Namespace: `App\Http`
+- Methods: `add(string $method, string $pattern, callable $handler): void`, `dispatch(string $method, string $uri): void`
+- Pattern matching: `{id}` → `(\d+)`, extracts params, passes to handler
+- 404 fallback via JsonResponse
+
+### 10. Entry point (front controller)
+
+**File:** `week-4/public/index.php`
+- `declare(strict_types=1)`
+- Require autoload, load .env via Dotenv
+- Create PDO (SQLite, WAL mode, ERRMODE_EXCEPTION)
+- Instantiate: EventRepository, AuthService, EventService, TimelineService, Router
+- Register all 10 routes with inline closures/callables:
+  - POST /api/register, POST /api/login (no auth)
+  - GET/POST /api/events, GET/PUT/DELETE /api/events/{id}, PATCH /api/events/{id}/status (auth required)
+  - GET /api/timeline, GET /api/timeline/critical-path (auth required)
+- Auth via `getAuthToken()` + `AuthService::validateToken()` in each protected route
+- Input validation via `json_validate()` before `json_decode()`
+- Exception handling: catch ValidationException→400, NotFoundException→404, StateTransitionException→422
+
+### 11. PHPUnit tests
+
+**File:** `week-4/tests/Enum/EventStatusTest.php`
+- Namespace: `App\Tests\Enum`
+- `testValidTransitions` with data provider: 5 valid transitions
+- `testInvalidTransitions` with data provider: 6 invalid transitions
+
+**File:** `week-4/tests/Model/CampaignEventTest.php`
+- Namespace: `App\Tests\Model`
+- Tests: constructor sets properties, title max length throws, description max length throws, narrative fields max length throws, toArray structure, typed constants exist, updateStatus valid (Planned→Active with resolved prereqs), updateStatus invalid throws StateTransitionException
+
+**File:** `week-4/tests/Service/EventServiceTest.php`
+- Namespace: `App\Tests\Service`
+- Uses in-memory SQLite PDO for real repository
+- Tests: createValidEvent, createInvalidThrowsValidationException, changeStatusChecksPrerequisites
+
+**File:** `week-4/tests/Service/TimelineServiceTest.php`
+- Namespace: `App\Tests\Service`
+- Uses in-memory SQLite PDO
+- Tests: canActivateWithAllResolved→true, canActivateWithUnresolved→false, canActivateNoPrereqs→true, getCriticalPathReturnsBlockers
 
 ## Verification
 
 ```bash
-# 1. Syntax check all files
-php -l week-3/config.php week-3/Database.php week-3/helpers.php week-3/AuthService.php week-3/QuestDanger.php week-3/QuestRepository.php week-3/QuestService.php week-3/controllers/AuthController.php week-3/controllers/QuestController.php week-3/index.php
+# Syntax check all PHP files
+find week-4/src week-4/tests week-4/public -name '*.php' -exec php -l {} \;
 
-# 2. Verify DB auto-creates
-php -r "require 'week-3/config.php'; require 'week-3/Database.php'; Database::getInstance(); echo 'DB OK';"
+# Composer validation and install
+cd week-4 && composer validate && composer install
 
-# 3. Start server and run endpoint tests
-php -S localhost:8000 week-3/index.php &
+# Run PHPUnit
+cd week-4 && vendor/bin/phpunit
+
+# Verify strict_types in all files
+grep -rL 'declare(strict_types=1)' week-4/src/ week-4/tests/ week-4/public/ && echo "FAIL: missing strict_types" || echo "PASS: all files have strict_types"
+
+# Verify no global state (no global keyword, no define(), no static singleton)
+grep -rn 'global \$\|define(\|static.*instance' week-4/src/ week-4/public/ && echo "FAIL: global state found" || echo "PASS: no global state"
+
+# Functional endpoint tests (start server, run curls)
+cd week-4 && php -S localhost:8000 -t public/ &
 SERVER_PID=$!
 sleep 1
 
-# Register
-curl -s -o /tmp/reg.json -w '%{http_code}' -X POST http://localhost:8000/register \
-  -H 'Content-Type: application/json' \
-  -d '{"username":"gm1","password":"sword123"}'
-# Expect: 201, {"success":true,"data":{"id":1,"username":"gm1"},"error":null}
+# Register + Login
+curl -s -X POST http://localhost:8000/api/register -H 'Content-Type: application/json' -d '{"username":"gm1","password":"secret123"}' | grep '"success":true'
+TOKEN=$(curl -s -X POST http://localhost:8000/api/login -H 'Content-Type: application/json' -d '{"username":"gm1","password":"secret123"}' | php -r 'echo json_decode(file_get_contents("php://stdin"))->data->token;')
 
-# Login
-curl -s -o /tmp/login.json -w '%{http_code}' -X POST http://localhost:8000/login \
-  -H 'Content-Type: application/json' \
-  -d '{"username":"gm1","password":"sword123"}'
-# Expect: 200, response contains token
-TOKEN=$(php -r "echo json_decode(file_get_contents('/tmp/login.json'))->data->token;")
+# Create event
+curl -s -X POST http://localhost:8000/api/events -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -d '{"title":"Dragon Attack","description":"A dragon attacks the village","goal":"Survive","conflict":"Dragon is powerful","cliffhanger":"Dragon retreats to lair","type":"Combat"}' | grep '"success":true'
 
-# Create quest (authenticated)
-curl -s -o /tmp/quest.json -w '%{http_code}' -X POST http://localhost:8000/quests \
-  -H 'Content-Type: application/json' \
-  -H "Authorization: Bearer $TOKEN" \
-  -d '{"title":"Slay the Dragon","description":"A fearsome beast awaits","reward_gold":500,"danger_level":"Lethal","location":"Shadow Cave"}'
-# Expect: 201, response contains rune_code
-RUNE=$(php -r "echo json_decode(file_get_contents('/tmp/quest.json'))->data->rune_code;")
+# List events (paginated)
+curl -s "http://localhost:8000/api/events?page=1&per_page=5" -H "Authorization: Bearer $TOKEN" | grep '"success":true'
 
-# List quests (public)
-curl -s -w '%{http_code}' http://localhost:8000/quests
-# Expect: 200, array with 1 quest
+# Get single event
+curl -s http://localhost:8000/api/events/1 -H "Authorization: Bearer $TOKEN" | grep '"success":true'
 
-# Resolve rune (public, increments accept_count)
-curl -s -w '%{http_code}' http://localhost:8000/quests/$RUNE
-# Expect: 200, accept_count = 1
+# Update event
+curl -s -X PUT http://localhost:8000/api/events/1 -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -d '{"title":"Dragon Attack Updated","description":"Updated desc","goal":"Survive","conflict":"Dragon","cliffhanger":"Lair","type":"Combat"}' | grep '"success":true'
 
-# Resolve again
-curl -s -w '%{http_code}' http://localhost:8000/quests/$RUNE
-# Expect: 200, accept_count = 2
+# Invalid state transition (Planned→Resolved should fail with 422)
+curl -s -o /dev/null -w "%{http_code}" -X PATCH http://localhost:8000/api/events/1/status -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -d '{"status":"Resolved"}' | grep 422
 
-# Delete quest (authenticated, owner)
-curl -s -w '%{http_code}' -X DELETE http://localhost:8000/quests/$RUNE \
-  -H "Authorization: Bearer $TOKEN"
-# Expect: 200
+# Valid state transition (Planned→Active)
+curl -s -X PATCH http://localhost:8000/api/events/1/status -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -d '{"status":"Active"}' | grep '"success":true'
 
-# Resolve deleted rune
-curl -s -w '%{http_code}' http://localhost:8000/quests/$RUNE
-# Expect: 404
+# Timeline
+curl -s http://localhost:8000/api/timeline -H "Authorization: Bearer $TOKEN" | grep '"success":true'
 
-# Invalid JSON
-curl -s -w '%{http_code}' -X POST http://localhost:8000/quests \
-  -H 'Content-Type: application/json' \
-  -H "Authorization: Bearer $TOKEN" \
-  -d 'not json'
-# Expect: 400
+# Critical path
+curl -s http://localhost:8000/api/timeline/critical-path -H "Authorization: Bearer $TOKEN" | grep '"success":true'
 
-# Invalid token
-curl -s -w '%{http_code}' -X POST http://localhost:8000/quests \
-  -H 'Content-Type: application/json' \
-  -H 'Authorization: Bearer invalidtoken' \
-  -d '{"title":"x","description":"x","reward_gold":1,"danger_level":"Trivial","location":"x"}'
-# Expect: 401
+# Auth required (no token → 401)
+curl -s -o /dev/null -w "%{http_code}" http://localhost:8000/api/events | grep 401
 
-# Missing auth on protected route
-curl -s -w '%{http_code}' -X POST http://localhost:8000/quests \
-  -H 'Content-Type: application/json' \
-  -d '{"title":"x","description":"x","reward_gold":1,"danger_level":"Trivial","location":"x"}'
-# Expect: 401
+# Delete event
+curl -s -X DELETE http://localhost:8000/api/events/1 -H "Authorization: Bearer $TOKEN" | grep '"success":true'
 
 # Cleanup
 kill $SERVER_PID
-rm -f week-3/runebind.db /tmp/reg.json /tmp/login.json /tmp/quest.json
-
-# 4. Verify json_validate() usage
-grep -l 'json_validate' week-3/controllers/*.php
-# Expect: both controller files listed
-
-# 5. Verify prepared statements (no string interpolation in SQL)
-grep -n '->prepare(' week-3/QuestRepository.php | wc -l
-# Expect: 7+ (one per query method)
+rm -f week-4/chroniclekeep.db
 ```
 
 ## Rollback
 
 ```bash
-rm -rf week-3/
-git checkout -- week-3/ 2>/dev/null || true
+rm -rf week-4/
 ```

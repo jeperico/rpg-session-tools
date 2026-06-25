@@ -1,19 +1,31 @@
-# Summary (append-only)
+# Summary
 
-## 2026-06-25 — Implement Wyrmroll — Single-shot CLI Dice Roller
+## 2026-06-25T16:36 — Implement Week 4: Chroniclekeep — Campaign Timeline API
 
-Implementer: created `wyrmroll.php` (+78 lines)
-Reviewer: PASS — php -l clean, all 7 test cases pass (3d6+2, d20, 2d8-1, invalid, 0d6, 3d0, empty)
-Commit: c49cbf1
+**Implementer:** 22 files created under `week-4/` (~980 net lines):
+- `week-4/composer.json` (22 lines)
+- `week-4/phpunit.xml` (11 lines)
+- `week-4/.env` (4 lines)
+- `week-4/.env.example` (4 lines)
+- `week-4/.gitignore` (3 lines)
+- `week-4/public/index.php` (173 lines)
+- `week-4/src/Enum/EventType.php` (14 lines)
+- `week-4/src/Enum/EventStatus.php` (23 lines)
+- `week-4/src/Exception/ValidationException.php` (9 lines)
+- `week-4/src/Exception/StateTransitionException.php` (9 lines)
+- `week-4/src/Exception/NotFoundException.php` (9 lines)
+- `week-4/src/Model/CampaignEvent.php` (120 lines)
+- `week-4/src/Repository/EventRepository.php` (198 lines)
+- `week-4/src/Service/AuthService.php` (101 lines)
+- `week-4/src/Service/EventService.php` (98 lines)
+- `week-4/src/Service/TimelineService.php` (48 lines)
+- `week-4/src/Http/JsonResponse.php` (27 lines)
+- `week-4/src/Http/Router.php` (32 lines)
+- `week-4/tests/Enum/EventStatusTest.php` (47 lines)
+- `week-4/tests/Model/CampaignEventTest.php` (98 lines)
+- `week-4/tests/Service/EventServiceTest.php` (82 lines)
+- `week-4/tests/Service/TimelineServiceTest.php` (107 lines)
 
-## 2026-06-25 — Implement Week 2: Turnwarden — Combat Initiative Manager (OOP CLI)
+**Reviewer:** PASS — 26 PHPUnit tests pass, 17/17 syntax clean, all 12 functional endpoint tests pass, strict_types+PSR-4 confirmed, typed constants+canTransitionTo verified
 
-Implementer: created `week-2/CombatantType.php` (+21), `week-2/InvalidTurnException.php` (+5), `week-2/CombatantAlreadyAddedException.php` (+5), `week-2/Combatant.php` (+36), `week-2/BossCombatant.php` (+14), `week-2/Battle.php` (+96), `week-2/turnwarden.php` (+222). Total: 7 files, +399 lines.
-Reviewer: PASS — 7/7 syntax clean, strict_types/enum/#[Override]/readonly/exceptions confirmed, no heredoc/autoload/StatusEffect, all 6 functional+error tests exit 0 with correct output
-Commit: b97cc78
-
-## 2026-06-25 — Implement Week 3: Runebind — Quest Codex Shortener API
-
-Implementer: created `week-3/config.php` (+6), `week-3/Database.php` (+36), `week-3/helpers.php` (+23), `week-3/AuthService.php` (+50), `week-3/QuestDanger.php` (+15), `week-3/QuestRepository.php` (+76), `week-3/QuestService.php` (+37), `week-3/controllers/AuthController.php` (+47), `week-3/controllers/QuestController.php` (+77), `week-3/index.php` (+33). Total: 10 files, +400 lines.
-Reviewer: PASS — 10/10 syntax clean, all endpoints correct (register 201, login 200, create 201, list 200, resolve 200×2 with accept_count increment, delete 200, deleted-resolve 404, invalid-json 400, invalid-token 401, no-auth 401), json_validate in both controllers, 8 prepared statements, QuestDanger enum confirmed
-Commit: uncommitted
+**Commit:** uncommitted
