@@ -3,16 +3,16 @@
 PORT ?= 8080
 
 install:
-	cd week-4 && composer install
+	composer install
 
 serve:
-	php -S localhost:$(PORT) week-4/public/index.php
+	php -S localhost:$(PORT) public/index.php
 
 test:
-	cd week-4 && vendor/bin/phpunit
+	vendor/bin/phpunit
 
 lint:
-	find week-4/src week-4/tests week-4/public -name '*.php' -exec php -l {} \;
+	find src tests public -name '*.php' -exec php -l {} \;
 
 register:
 	@curl -s -X POST http://localhost:$(PORT)/api/register \
@@ -73,4 +73,4 @@ critical-path:
 		-H "Authorization: Bearer $$TOKEN" | php -r 'echo json_encode(json_decode(file_get_contents("php://stdin")), JSON_PRETTY_PRINT)."\n";'
 
 clean:
-	rm -f week-4/chroniclekeep.db
+	rm -f chroniclekeep.db
