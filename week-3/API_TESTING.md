@@ -3,22 +3,69 @@
 ## Start the server
 
 ```bash
-php -S localhost:8000 week-3/index.php
+make serve
 ```
 
-## Endpoints
+## Quick Test (full flow)
+
+```bash
+make test
+```
+
+## Individual Commands
 
 ### Register a GM
+
+```bash
+make register
+```
+
+### Login
+
+```bash
+make login
+```
+
+### Create Quest
+
+```bash
+make create-quest
+```
+
+### List All Quests
+
+```bash
+make list
+```
+
+### Resolve a Rune
+
+```bash
+make resolve RUNE=A7X9
+```
+
+### Delete a Quest
+
+```bash
+make delete RUNE=A7X9
+```
+
+### Clean Database
+
+```bash
+make clean
+```
+
+## Manual curl Commands
+
+If you prefer raw curl:
+
+### Register
 
 ```bash
 curl -s -X POST http://localhost:8000/register \
   -H 'Content-Type: application/json' \
   -d '{"username":"gm1","password":"sword123"}'
-```
-
-Expected: `201`
-```json
-{"success":true,"data":{"id":1,"username":"gm1"},"error":null}
 ```
 
 ### Login
@@ -29,21 +76,11 @@ curl -s -X POST http://localhost:8000/login \
   -d '{"username":"gm1","password":"sword123"}'
 ```
 
-Expected: `200`
-```json
-{"success":true,"data":{"token":"eyJ..."},"error":null}
-```
-
-Save the token:
-```bash
-TOKEN=$(curl -s -X POST http://localhost:8000/login \
-  -H 'Content-Type: application/json' \
-  -d '{"username":"gm1","password":"sword123"}' | php -r "echo json_decode(file_get_contents('php://stdin'))->data->token;")
-```
-
-### Create Quest (GM only)
+### Create Quest (with token)
 
 ```bash
+TOKEN=$(make -s token)
+
 curl -s -X POST http://localhost:8000/quests \
   -H 'Content-Type: application/json' \
   -H "Authorization: Bearer $TOKEN" \
@@ -56,59 +93,35 @@ curl -s -X POST http://localhost:8000/quests \
   }'
 ```
 
-Expected: `201`
-```json
-{"success":true,"data":{"id":1,"rune_code":"A7X9","title":"Slay the Dragon",...},"error":null}
-```
-
-### List All Quests (public)
+### List Quests
 
 ```bash
 curl -s http://localhost:8000/quests
 ```
 
-Expected: `200`
-```json
-{"success":true,"data":[{"id":1,"rune_code":"A7X9",...}],"error":null}
-```
-
-### Resolve a Rune (public)
+### Resolve Rune
 
 ```bash
 curl -s http://localhost:8000/quests/A7X9
 ```
 
-Expected: `200` — increments `accept_count` each call
-```json
-{"success":true,"data":{"id":1,"rune_code":"A7X9","accept_count":1,...},"error":null}
-```
-
-### Delete Quest (GM only, own quests)
+### Delete Quest
 
 ```bash
 curl -s -X DELETE http://localhost:8000/quests/A7X9 \
   -H "Authorization: Bearer $TOKEN"
 ```
 
-Expected: `200`
-```json
-{"success":true,"data":{"message":"Quest deleted"},"error":null}
-```
-
 ## Error Cases
 
-### Missing auth on protected route
+### No auth on protected route
 
 ```bash
 curl -s -X POST http://localhost:8000/quests \
   -H 'Content-Type: application/json' \
   -d '{"title":"x","description":"x","reward_gold":1,"danger_level":"Trivial","location":"x"}'
 ```
-
-Expected: `401`
-```json
-{"success":false,"data":null,"error":"Unauthorized"}
-```
+Expected: `401` — `{"success":false,"data":null,"error":"Unauthorized"}`
 
 ### Invalid token
 
@@ -118,10 +131,9 @@ curl -s -X POST http://localhost:8000/quests \
   -H 'Authorization: Bearer invalidtoken' \
   -d '{"title":"x","description":"x","reward_gold":1,"danger_level":"Trivial","location":"x"}'
 ```
-
 Expected: `401`
 
-### Invalid JSON body
+### Invalid JSON
 
 ```bash
 curl -s -X POST http://localhost:8000/quests \
@@ -129,13 +141,9 @@ curl -s -X POST http://localhost:8000/quests \
   -H "Authorization: Bearer $TOKEN" \
   -d 'not json'
 ```
+Expected: `400` — `{"success":false,"data":null,"error":"Invalid JSON"}`
 
-Expected: `400`
-```json
-{"success":false,"data":null,"error":"Invalid JSON"}
-```
-
-### Validation errors (missing/invalid fields)
+### Validation errors
 
 ```bash
 curl -s -X POST http://localhost:8000/quests \
@@ -143,27 +151,11 @@ curl -s -X POST http://localhost:8000/quests \
   -H "Authorization: Bearer $TOKEN" \
   -d '{"title":"","description":"","reward_gold":-5,"danger_level":"Easy","location":""}'
 ```
-
 Expected: `422`
-```json
-{"success":false,"data":null,"error":"title is required..."}
-```
 
-### Resolve non-existent rune
+### Non-existent rune
 
 ```bash
 curl -s http://localhost:8000/quests/ZZZZ
 ```
-
-Expected: `404`
-```json
-{"success":false,"data":null,"error":"Quest not found"}
-```
-
-## Cleanup
-
-Stop the server with `Ctrl+C`. Delete the database:
-
-```bash
-rm -f week-3/runebind.db
-```
+Expected: `404` — `{"success":false,"data":null,"error":"Quest not found"}`
