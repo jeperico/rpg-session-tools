@@ -1,6 +1,6 @@
 .PHONY: install serve test lint register login create-event list get update status delete timeline critical-path clean
 
-PORT ?= 8080
+PORT ?= 8081
 
 install:
 	php composer.phar install
