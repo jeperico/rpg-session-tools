@@ -1,10 +1,10 @@
 # Roadmap
 
 ## Done
-- (none yet)
+- Week 1: Wyrmroll — Dice Pool Engine (procedural CLI) ✓ c49cbf1
 
 ## Now
-- Week 1: Wyrmroll — Dice Pool Engine (procedural CLI)
+- (ready for Week 2)
 
 ## Next
 - Week 2: Turnwarden — Combat Initiative Manager (OOP CLI)

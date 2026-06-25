@@ -1,14 +1,14 @@
 # Requirements
 
 ## v1 — Week 1: Wyrmroll (Dice Roller CLI)
-- [ ] REQ-1: Prompt user for dice notation via readline() (interactive terminal input)
-- [ ] REQ-2: Parse notation `<count>d<faces>[+|-<modifier>]` — count defaults to 1 when omitted (e.g., `d20` = `1d20`)
-- [ ] REQ-3: Roll correct number of dice with correct faces, apply modifier, return individual results + total
-- [ ] REQ-4: Output format: `🎲 3d6+2 → [4, 6🎯, 1💀] + 2 = 13` (emoji on crits and fumbles)
-- [ ] REQ-5: Handle invalid input with clear error message and exit(1) — no exceptions, just if validation
-- [ ] REQ-6: All functions declare parameter types and return types; strict_types in every file
-- [ ] REQ-7: Procedural only — no classes, no objects, no autoloading
-- [ ] REQ-8: Single-shot execution — one roll per run, no session loop
+- [x] REQ-1: Prompt user for dice notation via readline() (interactive terminal input)
+- [x] REQ-2: Parse notation `<count>d<faces>[+|-<modifier>]` — count defaults to 1 when omitted (e.g., `d20` = `1d20`)
+- [x] REQ-3: Roll correct number of dice with correct faces, apply modifier, return individual results + total
+- [x] REQ-4: Output format: `🎲 3d6+2 → [4, 6🎯, 1💀] + 2 = 13` (emoji on crits and fumbles)
+- [x] REQ-5: Handle invalid input with clear error message and exit(1) — no exceptions, just if validation
+- [x] REQ-6: All functions declare parameter types and return types; strict_types in every file
+- [x] REQ-7: Procedural only — no classes, no objects, no autoloading
+- [x] REQ-8: Single-shot execution — one roll per run, no session loop
 
 ## v2 — Week 2: Turnwarden (Initiative Tracker CLI)
 - [ ] REQ-9: Combatant class with constructor promotion, readonly props, CombatantType enum
@@ -40,6 +40,13 @@
 - [ ] REQ-31: .env configuration, dependency injection, no global state
 
 ## Phase traceability
-| Req   | Phase | Status  |
-|-------|-------|---------|
-| REQ-1 | —     | pending |
+| Req     | Phase | Status    |
+|---------|-------|-----------|
+| REQ-1   | v1    | done      |
+| REQ-2   | v1    | done      |
+| REQ-3   | v1    | done      |
+| REQ-4   | v1    | done      |
+| REQ-5   | v1    | done      |
+| REQ-6   | v1    | done      |
+| REQ-7   | v1    | done      |
+| REQ-8   | v1    | done      |
