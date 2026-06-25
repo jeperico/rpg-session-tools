@@ -1,7 +1,7 @@
 # State
 
 ## Position
-Working on: Implement Wyrmroll — single-shot CLI dice roller (wyrmroll.php)
+Working on: Week 2 — Turnwarden (Initiative Tracker CLI) — PLAN ready for implementation
 
 ## Decisions
 - 2026-06-24: Project bootstrapped with GSD workflow
@@ -10,4 +10,4 @@ Working on: Implement Wyrmroll — single-shot CLI dice roller (wyrmroll.php)
 - (none)
 
 ## Last verification
-- PASS at 2026-06-25T09:54:05-03:00 — all verification commands green (syntax, structural, happy path, edge cases, error paths)
+- PASS at 2026-06-25T11:43:33-03:00 — 7/7 syntax clean, all structural checks confirmed, 4 functional tests + 2 error paths pass
