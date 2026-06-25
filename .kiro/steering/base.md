@@ -58,39 +58,72 @@ Core features:
 **Turnwarden — The Combat Initiative Manager**
 
 ### Base Description
-An object-oriented initiative tracker for online combat encounters. The GM adds combatants, rolls or assigns initiative, and advances through rounds. The system tracks HP, status effects, and turn order — designed to be screen-shared or read aloud during Discord/Zoom sessions.
+An object-oriented initiative tracker for online combat encounters. The GM registers combatants (persisted in memory for the session), creates battles, manually assigns initiative, and advances through turns/rounds. Combatants persist across multiple battles within the same terminal session but are lost on exit.
 
 Core features:
-- Add combatants with name, initiative score, max HP, and type (Player, NPC, Monster, Boss)
-- Sort combatants by initiative (descending) with tie-breaker rules
-- Advance turns and rounds, tracking elapsed time
-- Apply status effects (Stunned, Prone, Poisoned, etc.) with automatic duration countdown
-- Modify HP and auto-detect death (0 HP) or unconsciousness
-- Display a clean, formatted battle state for screen sharing
+- Menu-driven CLI loop (main menu → battle sub-menu)
+- Register combatants with name, HP max, HP current, speed, and type (Player, NPC, Monster, Boss)
+- Start a battle: name it, select combatants, assign initiative manually
+- Turn control: advance turns, track rounds, skip dead combatants
+- Add combatants mid-battle (reinforcements)
+- Modify HP during battle (damage/heal) with death auto-detection
+- Display battle state: turn order, HP, current combatant, round number
+- End battle manually; record start/end timestamps for duration display
+- In-memory only — no persistence beyond the running process
+
+### CLI Menu Structure
+
+**Main Menu:**
+```
+=== TURNWARDEN ===
+1. Register Combatant
+2. Start Battle
+3. List Combatants
+4. Exit
+```
+
+**Battle Menu:**
+```
+=== BATTLE: [name] (Round [n]) ===
+1. Next Turn
+2. Damage Combatant
+3. Heal Combatant
+4. Add Combatant to Battle
+5. Show Battle State
+6. End Battle
+```
 
 ### Stack & Technical Prerequisites
 | Layer | Technology |
 |-------|-----------|
 | Runtime | PHP 8.3 CLI |
 | Type System | `declare(strict_types=1)` + full property/method typing |
-| Core Concepts | Classes, constructor promotion, readonly properties, Enums, Traits, inheritance, `#[Override]` attribute, custom exceptions |
-| No Database | In-memory arrays only (persistence added in Week 3+) |
+| Core Concepts | Classes, constructor promotion, readonly properties, Enums, inheritance, `#[Override]` attribute, custom exceptions |
+| No Database | In-memory arrays only |
 | No Web | CLI execution only |
 | Testing | Manual CLI testing; PHPUnit introduced in Week 4 |
 
+### Scope Exclusions (deferred or removed)
+- No StatusEffect/Condition system (no duration tracking, no traits)
+- No Heredoc output (plain text with emoji)
+- No file persistence — data lives only while the process runs
+- No automatic initiative rolling — GM enters values manually
+
 ### Base Accept Points
-- [ ] `Combatant` class with constructor promotion: `readonly string $name`, `int $initiative`, `int $maxHp`, `int $currentHp`, `CombatantType $type` (Enum), `StatusEffect $status` (Enum, default `Normal`)
-- [ ] Enum `CombatantType: Player | NPC | Monster | Boss` — each with a `getIcon(): string` method returning an emoji or symbol
-- [ ] Enum `StatusEffect: Normal | Prone | Stunned | Poisoned | Dead | Unconscious` — each with `getDuration(): int` (0 for permanent) and `getDescription(): string`
-- [ ] Trait `HasConditions` added to `Combatant` — private array `$conditions`, methods `addCondition(Condition $c)`, `tickConditions(): void` (decrements durations, removes expired), `getActiveConditions(): array`
-- [ ] `Condition` class or Enum with `name`, `durationInRounds`, and `effect` (e.g., "-2 AC", "lose 2 HP per round")
-- [ ] `CombatRound` class managing an array of `Combatant` objects: `addCombatant()`, `sortByInitiative()`, `nextTurn()`, `getCurrentTurn(): Combatant`, `getRoundNumber(): int`
-- [ ] `#[Override]` attribute on `getDisplayName()` in a `BossCombatant` subclass (extends `Combatant`) that appends "★" to the name
-- [ ] Custom exception `InvalidTurnException` (extends `RuntimeException`) thrown when attempting to act on a dead combatant's turn
-- [ ] Custom exception `CombatantAlreadyAddedException` thrown when adding a duplicate name to the same encounter
-- [ ] `Combatant` methods: `takeDamage(int $amount): void`, `heal(int $amount): void`, `isAlive(): bool`, `isConscious(): bool` — with validation (e.g., heal cannot exceed max HP)
-- [ ] Formatted output using Heredoc showing: current round, active combatant, initiative order (with HP bars), active conditions, and recent events log
-- [ ] All classes in a single file or logically separated files with `require`; no autoloading yet (introduced in Week 4)
+- [ ] `Combatant` class with constructor promotion: `readonly string $name`, `int $maxHp`, `int $currentHp`, `int $speed`, `CombatantType $type` (Enum)
+- [ ] `Combatant` methods: `takeDamage(int $amount): void`, `heal(int $amount): void`, `isAlive(): bool`, `getDisplayName(): string`
+- [ ] Enum `CombatantType: Player | NPC | Monster | Boss` — each with `getIcon(): string` method returning an emoji
+- [ ] `BossCombatant` subclass (extends `Combatant`) with `#[Override]` on `getDisplayName()` appending "★" to the name
+- [ ] `Battle` class with: `readonly string $name`, `array $combatants`, `int $currentTurnIndex`, `int $roundNumber`, `DateTimeImmutable $startedAt`, `?DateTimeImmutable $endedAt`
+- [ ] `Battle` methods: `addCombatant(Combatant $c, int $initiative): void`, `sortByInitiative(): void`, `nextTurn(): Combatant` (skips dead), `getCurrentCombatant(): Combatant`, `getRoundNumber(): int`, `end(): void`
+- [ ] Custom exception `InvalidTurnException` (extends `RuntimeException`) thrown when attempting to act on a dead combatant
+- [ ] Custom exception `CombatantAlreadyAddedException` thrown when adding a duplicate name to the same battle
+- [ ] Menu-driven CLI loop: main menu for registration/battle start, battle sub-menu for turn management
+- [ ] Combatants persist in a registry array across battles within the same process
+- [ ] Initiative assigned manually per combatant when adding to a battle (not auto-rolled)
+- [ ] Plain text output with emoji for battle state display (no Heredoc)
+- [ ] `started_at` and `ended_at` timestamps displayed on battle end showing duration
+- [ ] All classes in logically separated files with `require`; no autoloading yet (introduced in Week 4)
 
 ---
 
