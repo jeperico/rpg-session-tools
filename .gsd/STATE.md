@@ -1,7 +1,7 @@
 # State
 
 ## Position
-Working on: Week 4 — Chroniclekeep (Campaign Timeline API) — Implementation plan written, ready for implementer
+Working on: Week 5 — Guildmaster (Unified Session Toolkit) — Plan written, ready for implementer
 
 ## Decisions
 - 2026-06-24: Project bootstrapped with GSD workflow

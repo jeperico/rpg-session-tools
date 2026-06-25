@@ -1,0 +1,92 @@
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+    --bg-dark: #1a0f0a;
+    --bg-parchment: #2c1810;
+    --bg-card: #3d2317;
+    --gold: #d4a574;
+    --gold-light: #e8c89a;
+    --text: #f0e6d3;
+    --text-muted: #a89080;
+    --danger: #c0392b;
+    --success: #27ae60;
+}
+
+body {
+    font-family: Georgia, 'Times New Roman', serif;
+    background: var(--bg-dark);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 1rem;
+}
+
+header {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 1rem; border-bottom: 2px solid var(--gold);
+    margin-bottom: 1rem;
+}
+
+header h1 { color: var(--gold); font-size: 1.8rem; }
+
+button, input, select, textarea {
+    font-family: inherit; font-size: 0.9rem;
+    padding: 0.5rem 0.75rem; border-radius: 4px; border: 1px solid var(--gold);
+    background: var(--bg-card); color: var(--text);
+}
+
+button { cursor: pointer; background: var(--gold); color: var(--bg-dark); font-weight: bold; }
+button:hover { background: var(--gold-light); }
+
+input, select, textarea { width: 100%; margin-bottom: 0.5rem; }
+textarea { min-height: 60px; resize: vertical; }
+
+.hidden { display: none !important; }
+.error { color: var(--danger); margin-top: 0.5rem; }
+
+/* Auth overlay */
+#auth-overlay {
+    position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
+    background: rgba(0,0,0,0.85); z-index: 100;
+}
+.auth-box { background: var(--bg-parchment); padding: 2rem; border-radius: 8px; border: 2px solid var(--gold); width: 320px; }
+.auth-box h2 { color: var(--gold); margin-bottom: 1rem; text-align: center; }
+.auth-box button { width: 100%; margin-top: 0.5rem; }
+
+/* Tabs */
+.tabs { display: flex; gap: 0.25rem; margin-bottom: 1rem; flex-wrap: wrap; }
+.tab {
+    padding: 0.6rem 1rem; border: 1px solid var(--gold); border-bottom: none;
+    background: var(--bg-card); color: var(--text-muted); border-radius: 4px 4px 0 0;
+}
+.tab.active { background: var(--bg-parchment); color: var(--gold); border-bottom: 2px solid var(--bg-parchment); }
+
+.tab-content { background: var(--bg-parchment); padding: 1.5rem; border-radius: 0 4px 4px 4px; border: 1px solid var(--gold); }
+.tab-content h2 { color: var(--gold); margin-bottom: 1rem; }
+.tab-content h3 { color: var(--gold-light); margin: 1rem 0 0.5rem; }
+
+.form-row { display: flex; gap: 0.5rem; margin-bottom: 1rem; }
+.form-row input { flex: 1; margin-bottom: 0; }
+.form-row button { white-space: nowrap; }
+
+.result-box {
+    background: var(--bg-card); padding: 1rem; border-radius: 4px;
+    margin-bottom: 1rem; min-height: 40px; border: 1px solid var(--text-muted);
+}
+
+.scroll-box { max-height: 300px; overflow-y: auto; background: var(--bg-card); padding: 0.75rem; border-radius: 4px; border: 1px solid var(--text-muted); }
+
+details { margin-bottom: 1rem; }
+summary { cursor: pointer; color: var(--gold); font-weight: bold; padding: 0.5rem 0; }
+
+.badge {
+    display: inline-block; padding: 0.15rem 0.5rem; border-radius: 3px; font-size: 0.8rem;
+    background: var(--gold); color: var(--bg-dark);
+}
+.badge-active { background: var(--success); color: #fff; }
+.badge-resolved { background: var(--text-muted); }
+.badge-cancelled { background: var(--danger); color: #fff; }
+
+.quest-card, .event-card {
+    background: var(--bg-parchment); padding: 0.75rem; margin-bottom: 0.5rem;
+    border-radius: 4px; border-left: 3px solid var(--gold);
+}

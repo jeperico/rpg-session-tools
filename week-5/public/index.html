@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Guildmaster — Session Toolkit</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+    <header>
+        <h1>⚔️ Guildmaster</h1>
+        <button id="logout-btn" class="hidden">Logout</button>
+    </header>
+
+    <!-- Auth Overlay -->
+    <div id="auth-overlay">
+        <div class="auth-box">
+            <h2>Enter the Guild Hall</h2>
+            <form id="login-form">
+                <input type="text" id="auth-username" placeholder="Username" required autocomplete="username">
+                <input type="password" id="auth-password" placeholder="Password" required autocomplete="current-password">
+                <button type="submit">Login</button>
+                <button type="button" id="register-btn">Register</button>
+            </form>
+            <p id="auth-error" class="error hidden"></p>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <main id="main-content" class="hidden">
+        <nav class="tabs">
+            <button class="tab active" data-tab="dice">🎲 Wyrmroll</button>
+            <button class="tab" data-tab="battle">⚔️ Turnwarden</button>
+            <button class="tab" data-tab="quest">📜 Runebind</button>
+            <button class="tab" data-tab="timeline">📅 Chroniclekeep</button>
+        </nav>
+
+        <section id="tab-dice" class="tab-content active">
+            <h2>🎲 Wyrmroll — Dice Roller</h2>
+            <div class="form-row">
+                <input type="text" id="dice-notation" placeholder="e.g. 3d6+2">
+                <button id="dice-roll-btn">Roll!</button>
+            </div>
+            <div id="dice-result" class="result-box"></div>
+            <h3>History</h3>
+            <div id="dice-history" class="scroll-box"></div>
+        </section>
+
+        <section id="tab-battle" class="tab-content hidden">
+            <h2>⚔️ Turnwarden — Battle Tracker</h2>
+            <details>
+                <summary>Register Combatant</summary>
+                <form id="combatant-form">
+                    <input type="text" id="comb-name" placeholder="Name" required>
+                    <input type="number" id="comb-hp" placeholder="Max HP" required min="1">
+                    <select id="comb-type">
+                        <option value="Player">Player</option>
+                        <option value="Monster">Monster</option>
+                        <option value="NPC">NPC</option>
+                        <option value="Boss">Boss</option>
+                    </select>
+                    <input type="number" id="comb-speed" placeholder="Speed" value="30">
+                    <button type="submit">Register</button>
+                </form>
+            </details>
+            <details>
+                <summary>Start Battle</summary>
+                <form id="battle-form">
+                    <input type="text" id="battle-name" placeholder="Battle name" required>
+                    <div id="battle-combatant-list"></div>
+                    <button type="submit">Start Battle</button>
+                </form>
+            </details>
+            <div id="battle-state" class="result-box"></div>
+        </section>
+
+        <section id="tab-quest" class="tab-content hidden">
+            <h2>📜 Runebind — Quest Board</h2>
+            <details>
+                <summary>Create Quest</summary>
+                <form id="quest-form">
+                    <input type="text" id="quest-title" placeholder="Title" required>
+                    <textarea id="quest-desc" placeholder="Description" required></textarea>
+                    <input type="number" id="quest-gold" placeholder="Reward (gold)" required min="1">
+                    <select id="quest-danger">
+                        <option value="Trivial">Trivial</option>
+                        <option value="Dangerous">Dangerous</option>
+                        <option value="Lethal">Lethal</option>
+                        <option value="Mythic">Mythic</option>
+                    </select>
+                    <input type="text" id="quest-location" placeholder="Location" required>
+                    <button type="submit">Create Quest</button>
+                </form>
+            </details>
+            <div class="form-row">
+                <input type="text" id="quest-rune-input" placeholder="Resolve by rune code">
+                <button id="quest-resolve-btn">Resolve</button>
+            </div>
+            <div id="quest-list" class="scroll-box"></div>
+        </section>
+
+        <section id="tab-timeline" class="tab-content hidden">
+            <h2>📅 Chroniclekeep — Timeline</h2>
+            <details>
+                <summary>Create Event</summary>
+                <form id="event-form">
+                    <input type="text" id="evt-title" placeholder="Title" required>
+                    <textarea id="evt-desc" placeholder="Description"></textarea>
+                    <input type="text" id="evt-goal" placeholder="Goal">
+                    <input type="text" id="evt-conflict" placeholder="Conflict">
+                    <input type="text" id="evt-cliffhanger" placeholder="Cliffhanger">
+                    <select id="evt-type">
+                        <option value="Combat">Combat</option>
+                        <option value="Exploration">Exploration</option>
+                        <option value="Social">Social</option>
+                        <option value="Puzzle">Puzzle</option>
+                        <option value="Travel">Travel</option>
+                    </select>
+                    <input type="date" id="evt-scheduled">
+                    <button type="submit">Create Event</button>
+                </form>
+            </details>
+            <div id="event-list" class="scroll-box"></div>
+            <h3>Critical Path</h3>
+            <div id="critical-path" class="scroll-box"></div>
+        </section>
+    </main>
+
+    <script src="/js/api.js"></script>
+    <script src="/js/dice.js"></script>
+    <script src="/js/battle.js"></script>
+    <script src="/js/quest.js"></script>
+    <script src="/js/timeline.js"></script>
+</body>
+</html>

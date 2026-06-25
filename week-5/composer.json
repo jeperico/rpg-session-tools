@@ -1,0 +1,14 @@
+{
+    "name": "guildmaster/session-toolkit",
+    "description": "Guildmaster — Unified RPG Session Toolkit",
+    "type": "project",
+    "require": {
+        "php": ">=8.3",
+        "vlucas/phpdotenv": "^5.6"
+    },
+    "autoload": {
+        "psr-4": {
+            "App\\": "src/"
+        }
+    }
+}
