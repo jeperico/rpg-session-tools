@@ -212,31 +212,33 @@ A full-architecture REST API for tracking campaign plot points, events, and sess
 
 Core features:
 - CRUD for campaign events with title, description, type, status, prerequisites, and scheduled session
+- Each event has three narrative fields: **goal** (what the scene aims to achieve), **conflict** (the obstacle or tension), **cliffhanger** (the hook for next session)
 - State machine enforcing valid transitions (e.g., `Planned → Active → Resolved`, cannot skip steps)
 - Prerequisite validation: an event cannot be activated until all prerequisites are resolved
 - Timeline view: list events in chronological order with status indicators
-- Full test coverage for business logic (state transitions, prerequisite checks, validation)
+- Critical path: identify events that block others
+- Unit test coverage for business logic (state transitions, prerequisite checks, validation)
 - Environment-based configuration (.env)
+- JWT Bearer auth (reused from Week 3)
 
 ### Stack & Technical Prerequisites
 | Layer | Technology |
 |-------|-----------|
-| Runtime | PHP 8.3 with Apache/Nginx |
+| Runtime | PHP 8.3 with built-in server (`php -S`) |
 | Type System | `declare(strict_types=1)` everywhere; typed class constants (PHP 8.3) |
 | Package Manager | Composer with PSR-4 autoloading |
-| Database | MySQL 8.0 via PDO |
+| Database | SQLite via PDO (prepared statements) |
 | Architecture | Model → Repository → Service → Controller/Router pattern |
-| Testing | PHPUnit 11+ with data providers, exception testing, assertions |
+| Testing | PHPUnit 11+ with data providers, exception testing |
 | Environment | `vlucas/phpdotenv` for configuration |
-| Logging | `monolog/monolog` (optional but recommended) |
-| Static Analysis | PHPStan (optional, recommended) |
+| Auth | JWT Bearer token (same pattern as Week 3) |
 | API Format | JSON REST with standardized response envelope |
-| No Full Framework | Custom Router (built in Week 3, refined here); no Laravel/Symfony |
+| No Full Framework | Custom Router; no Laravel/Symfony |
 
 ### Base Accept Points
 - [ ] Composer project structure following PSR-4:
   ```
-  chroniclekeep/
+  week-4/
   ├── composer.json
   ├── .env / .env.example
   ├── public/index.php          # Front controller
@@ -250,7 +252,8 @@ Core features:
   │   │   └── EventRepository.php
   │   ├── Service/
   │   │   ├── EventService.php      # Business logic & validation
-  │   │   └── TimelineService.php   # Prerequisite & ordering logic
+  │   │   ├── TimelineService.php   # Prerequisite & ordering logic
+  │   │   └── AuthService.php       # JWT encode/decode (reused pattern)
   │   ├── Http/
   │   │   ├── Router.php
   │   │   └── JsonResponse.php  # Standardized envelope: {success, data, error, meta}
@@ -264,41 +267,37 @@ Core features:
       ├── Service/
       │   ├── EventServiceTest.php
       │   └── TimelineServiceTest.php
-      └── Repository/
-          └── EventRepositoryTest.php (optional, integration)
+      └── Enum/
+          └── EventStatusTest.php
   ```
-- [ ] `EventType` Enum (Backed Enum `string`): `Combat`, `Exploration`, `Social`, `Puzzle`, `Travel` — each with `getIcon(): string` and `getDefaultDuration(): int` (sessions)
-- [ ] `EventStatus` Enum (Backed Enum `string`): `Planned`, `Active`, `Resolved`, `Retconned`, `Cancelled` — with `canTransitionTo(self $new): bool` method enforcing the state machine
+- [ ] `EventType` Enum (Backed string): `Combat`, `Exploration`, `Social`, `Puzzle`, `Travel` — each with `getIcon(): string` and `getDefaultDuration(): int` (sessions)
+- [ ] `EventStatus` Enum (Backed string): `Planned`, `Active`, `Resolved`, `Retconned`, `Cancelled` — with `canTransitionTo(self $new): bool` enforcing state machine
 - [ ] `CampaignEvent` Model:
   - `readonly ?int $id`
-  - `string $title` (mutable)
-  - `string $description` (mutable)
-  - `EventType $type`
-  - `EventStatus $status` (mutable, but only via `updateStatus()`)
-  - `readonly DateTimeImmutable $createdAt`
-  - `?DateTimeImmutable $scheduledAt` (mutable)
-  - `array $prerequisiteIds` (mutable, array of int)
-  - **Typed class constants (PHP 8.3):** `const int TITLE_MAX_LENGTH = 200;`, `const int DESC_MAX_LENGTH = 5000;`
-  - Validation in constructor: title not empty, within max length; description within max length
-  - `updateStatus(EventStatus $new, array $resolvedPrerequisiteIds = []): void` — throws `StateTransitionException` if invalid
-  - `toArray(): array` for JSON serialization
-- [ ] `EventService` with methods: `create(array $data): CampaignEvent`, `update(int $id, array $data): CampaignEvent`, `changeStatus(int $id, EventStatus $new): CampaignEvent`, `delete(int $id): bool`
-- [ ] `TimelineService` with methods: `canActivate(int $eventId): bool` (checks all prerequisites are `Resolved`), `getCriticalPath(): array` (events that block others), `getTimeline(): array` (chronologically sorted events with status indicators)
-- [ ] `EventRepository` with full PDO CRUD, prepared statements, and pagination on `list()`
-- [ ] Custom `StateTransitionException` (extends `RuntimeException`) with message like *"Cannot transition from Planned to Resolved: must pass through Active"*
-- [ ] Custom `ValidationException` (extends `InvalidArgumentException`) for input validation failures
-- [ ] `#[Override]` attribute on `getSummary()` in a `CombatEvent` subclass (if inheritance extension implemented)
-- [ ] Router supporting: `GET /api/events`, `POST /api/events`, `GET /api/events/{id}`, `PUT /api/events/{id}`, `DELETE /api/events/{id}`, `PATCH /api/events/{id}/status`, `GET /api/timeline`, `GET /api/timeline/critical-path`
-- [ ] `JsonResponse` helper ensuring all API responses follow: `{"success": bool, "data": mixed, "error": ?string, "meta": ?array}`
-- [ ] PHPUnit tests:
-  - `CampaignEventTest`: constructor validation, `toArray()` structure, typed constants existence
-  - `EventServiceTest`: create with valid data, create with invalid title throws `ValidationException`, status transitions valid and invalid paths
-  - `TimelineServiceTest`: `canActivate()` returns false when prerequisites unresolved, returns true when all resolved, `getCriticalPath()` returns blocking events
-  - Data providers for multiple transition scenarios (e.g., `Planned→Active→Resolved`, `Planned→Active→Cancelled`, `Planned→Resolved` is invalid)
-- [ ] `.env` configuration for DB credentials, app debug mode, and app environment; `.env` in `.gitignore`; `.env.example` committed
-- [ ] All external dependencies managed by Composer; autoload regenerated with `composer dump-autoload -o`
-- [ ] Entry point `public/index.php` loads `vendor/autoload.php`, initializes `.env`, and dispatches the router
-- [ ] No global state; all dependencies injected (Repository into Service, Service into Router handlers via `use` or constructor)
+  - `string $title`, `string $description` (mutable)
+  - `string $goal`, `string $conflict`, `string $cliffhanger` (three narrative fields)
+  - `EventType $type`, `EventStatus $status` (mutable via `updateStatus()`)
+  - `readonly DateTimeImmutable $createdAt`, `?DateTimeImmutable $scheduledAt`
+  - `array $prerequisiteIds` (array of int)
+  - **Typed class constants:** `const int TITLE_MAX_LENGTH = 200;`, `const int DESC_MAX_LENGTH = 5000;`, `const int NARRATIVE_MAX_LENGTH = 1000;`
+  - Validation in constructor
+  - `updateStatus(EventStatus $new, array $resolvedPrerequisiteIds = []): void` — throws `StateTransitionException`
+  - `toArray(): array`
+- [ ] `EventService`: `create()`, `update()`, `changeStatus()`, `delete()`
+- [ ] `TimelineService`: `canActivate(int $eventId): bool`, `getCriticalPath(): array`, `getTimeline(): array`
+- [ ] `EventRepository`: full PDO CRUD with prepared statements and pagination on `list()`
+- [ ] Custom exceptions: `StateTransitionException`, `ValidationException`, `NotFoundException`
+- [ ] Router: `GET /api/events`, `POST /api/events`, `GET /api/events/{id}`, `PUT /api/events/{id}`, `DELETE /api/events/{id}`, `PATCH /api/events/{id}/status`, `GET /api/timeline`, `GET /api/timeline/critical-path`
+- [ ] Auth: `POST /api/register`, `POST /api/login` — JWT Bearer on all event mutation endpoints
+- [ ] `JsonResponse`: `{"success": bool, "data": mixed, "error": ?string, "meta": ?array}`
+- [ ] PHPUnit tests (unit only):
+  - `CampaignEventTest`: constructor validation, `toArray()`, typed constants
+  - `EventStatusTest`: valid transitions, invalid transitions (data providers)
+  - `EventServiceTest`: create valid, create invalid throws `ValidationException`
+  - `TimelineServiceTest`: `canActivate()` with unresolved/resolved prerequisites, `getCriticalPath()`
+- [ ] `.env` config (DB path, JWT secret, debug); `.env.example` committed; `.env` in `.gitignore`
+- [ ] Entry point loads `vendor/autoload.php`, inits `.env`, dispatches router
+- [ ] No global state; dependency injection throughout
 
 ---
 
