@@ -3,7 +3,7 @@
 PORT ?= 8080
 
 install:
-	composer install
+	php composer.phar install
 
 serve:
 	php -S localhost:$(PORT) public/index.php
