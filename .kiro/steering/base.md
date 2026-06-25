@@ -301,6 +301,149 @@ Core features:
 
 ---
 
+## Week 5: Unified Session Toolkit (Capstone)
+
+### Name
+**Guildmaster — The Complete Session Toolkit**
+
+### Base Description
+A capstone project that unifies all four previous weeks into a single application. One tabbed interface brings together dice rolling, combat tracking, quest management, and campaign timeline planning — all under shared authentication and a shared database. The frontend is a single-page HTML app with vanilla JavaScript and a medieval fantasy theme. The backend is one Composer PSR-4 API serving all features.
+
+Core features:
+- Single-page interface with branded tabs: **Wyrmroll** (dice), **Turnwarden** (battle), **Runebind** (quests), **Chroniclekeep** (timeline)
+- Dice roller with persistent roll history (stored in DB)
+- Battle tracker: register combatants, manage encounters, advance turns (state in DB)
+- Quest board: create/resolve quests with rune codes
+- Campaign timeline: events with state machine and prerequisites
+- JWT authentication shared across all features
+- Medieval fantasy CSS theme (dark parchment, gold accents, rune-style fonts)
+- All features loosely connected — same login, same DB, but independent functionality
+
+### Stack & Technical Prerequisites
+| Layer | Technology |
+|-------|-----------|
+| Runtime | PHP 8.3 with built-in server (`php -S`) |
+| Type System | `declare(strict_types=1)` everywhere |
+| Package Manager | Composer with PSR-4 autoloading |
+| Database | SQLite via PDO (shared across all features) |
+| Frontend | HTML + vanilla JS + CSS (no frameworks) |
+| Auth | JWT Bearer token (shared login for all features) |
+| API Format | JSON REST with response envelope `{success, data, error}` |
+| Environment | `vlucas/phpdotenv` for configuration |
+| No Framework | Custom Router; no Laravel/Symfony |
+| Testing | No tests required (capstone is about integration) |
+
+### File Structure
+```
+week-5/
+├── composer.json
+├── .env / .env.example
+├── .gitignore
+├── public/
+│   ├── index.php               # API front controller
+│   ├── index.html              # Single-page app with tabs
+│   ├── css/
+│   │   └── style.css           # Medieval fantasy theme
+│   └── js/
+│       ├── api.js              # Shared fetch helpers + JWT handling
+│       ├── dice.js             # Wyrmroll tab logic
+│       ├── battle.js           # Turnwarden tab logic
+│       ├── quest.js            # Runebind tab logic
+│       └── timeline.js         # Chroniclekeep tab logic
+├── src/
+│   ├── Auth/
+│   │   └── AuthService.php     # JWT + Argon2id (reused pattern)
+│   ├── Dice/
+│   │   ├── DiceService.php     # Roll logic + notation parsing
+│   │   └── DiceRepository.php  # Roll history persistence
+│   ├── Battle/
+│   │   ├── CombatantType.php   # Enum
+│   │   ├── BattleService.php   # Turn control, damage, heal
+│   │   └── BattleRepository.php # Combatants + battles in DB
+│   ├── Quest/
+│   │   ├── QuestDanger.php     # Enum
+│   │   ├── QuestService.php    # Rune generation, validation
+│   │   └── QuestRepository.php # Quest CRUD
+│   ├── Timeline/
+│   │   ├── EventType.php       # Enum
+│   │   ├── EventStatus.php     # Enum + state machine
+│   │   ├── EventService.php    # CRUD + status transitions
+│   │   └── EventRepository.php # Event CRUD + prerequisites
+│   └── Http/
+│       ├── Router.php
+│       └── JsonResponse.php
+└── vendor/
+```
+
+### API Endpoints
+```
+Auth:
+  POST /api/register
+  POST /api/login
+
+Dice (Wyrmroll):
+  POST /api/dice/roll            # Roll dice, save to history
+  GET  /api/dice/history         # Get roll history
+
+Battle (Turnwarden):
+  GET  /api/combatants           # List registered combatants
+  POST /api/combatants           # Register combatant
+  POST /api/battles              # Start battle
+  GET  /api/battles/{id}         # Get battle state
+  POST /api/battles/{id}/turn    # Advance turn
+  POST /api/battles/{id}/damage  # Damage combatant
+  POST /api/battles/{id}/heal    # Heal combatant
+  POST /api/battles/{id}/end     # End battle
+
+Quests (Runebind):
+  POST /api/quests               # Create quest
+  GET  /api/quests               # List quests
+  GET  /api/quests/{rune}        # Resolve rune
+  DELETE /api/quests/{rune}      # Delete quest
+
+Timeline (Chroniclekeep):
+  POST /api/events               # Create event
+  GET  /api/events               # List events (paginated)
+  GET  /api/events/{id}          # Get event
+  PUT  /api/events/{id}          # Update event
+  PATCH /api/events/{id}/status  # Change status
+  DELETE /api/events/{id}        # Delete event
+  GET  /api/timeline             # Timeline view
+  GET  /api/timeline/critical-path
+```
+
+### Frontend Tabs
+| Tab | Brand | Icon | Features |
+|-----|-------|------|----------|
+| Dice | Wyrmroll | 🎲 | Notation input, roll button, result display, scrollable history |
+| Battle | Turnwarden | ⚔️ | Combatant registry, battle creation, turn order, HP management |
+| Quests | Runebind | 📜 | Quest form, rune display, quest list, resolve by rune |
+| Timeline | Chroniclekeep | 📅 | Event list, status badges, prerequisite display, state transitions |
+
+### Scope Exclusions
+- No tests (capstone focuses on integration, not coverage)
+- No real-time updates (manual refresh or button to reload)
+- No deep cross-feature integration (features are co-located, not interlinked)
+- No mobile-first design (desktop-oriented)
+- No pagination on frontend (simple lists)
+
+### Base Accept Points
+- [ ] Single `index.html` with tab navigation switching between 4 feature sections
+- [ ] Medieval fantasy CSS: dark parchment background, gold/amber accents, serif/rune heading font
+- [ ] `api.js`: shared `apiFetch()` with JWT header injection, login/register forms, token storage in localStorage
+- [ ] `dice.js`: notation input, roll via POST, display result with emoji (🎯/💀), scrollable history from GET
+- [ ] `battle.js`: register combatant form, start battle flow, turn advancement, damage/heal, battle state display
+- [ ] `quest.js`: create quest form, quest list, resolve-by-rune input, delete button
+- [ ] `timeline.js`: create event form (with goal/conflict/cliffhanger), event list with status badges, status change buttons, timeline and critical path views
+- [ ] Unified API backend: one Composer project, PSR-4, shared SQLite database
+- [ ] All 4 feature domains in separate namespace directories (`App\Dice\`, `App\Battle\`, `App\Quest\`, `App\Timeline\`)
+- [ ] JWT auth shared across all protected endpoints
+- [ ] Dice roll history persisted in DB (notation, results, total, rolled_at)
+- [ ] Battle state persisted in DB (combatants, current turn, round, HP, started_at/ended_at)
+- [ ] Run with `php -S localhost:8082 public/index.php` — serves both API and static files
+
+---
+
 ## Cross-Cutting Concerns
 
 ### Naming Conventions
