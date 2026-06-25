@@ -11,16 +11,16 @@
 - [x] REQ-8: Single-shot execution — one roll per run, no session loop
 
 ## v2 — Week 2: Turnwarden (Initiative Tracker CLI)
-- [ ] REQ-9: Combatant class with constructor promotion, readonly props, CombatantType enum
-- [ ] REQ-10: Combatant methods: takeDamage, heal, isAlive, getDisplayName
-- [ ] REQ-11: BossCombatant subclass with #[Override] on getDisplayName() appending ★
-- [ ] REQ-12: Battle class with combatants, turn control, round tracking, timestamps
-- [ ] REQ-13: Custom exceptions: InvalidTurnException, CombatantAlreadyAddedException
-- [ ] REQ-14: Menu-driven CLI loop (main menu + battle sub-menu)
-- [ ] REQ-15: Combatants persist in memory across battles; initiative assigned manually per battle
-- [ ] REQ-16: Turn control: advance turns, skip dead, track rounds
-- [ ] REQ-17: Add combatants mid-battle (reinforcements)
-- [ ] REQ-18: Plain text output with emoji for battle state (no Heredoc, no StatusEffects)
+- [x] REQ-9: Combatant class with constructor promotion, readonly props, CombatantType enum
+- [x] REQ-10: Combatant methods: takeDamage, heal, isAlive, getDisplayName
+- [x] REQ-11: BossCombatant subclass with #[Override] on getDisplayName() appending ★
+- [x] REQ-12: Battle class with combatants, turn control, round tracking, timestamps
+- [x] REQ-13: Custom exceptions: InvalidTurnException, CombatantAlreadyAddedException
+- [x] REQ-14: Menu-driven CLI loop (main menu + battle sub-menu)
+- [x] REQ-15: Combatants persist in memory across battles; initiative assigned manually per battle
+- [x] REQ-16: Turn control: advance turns, skip dead, track rounds
+- [x] REQ-17: Add combatants mid-battle (reinforcements)
+- [x] REQ-18: Plain text output with emoji for battle state (no Heredoc, no StatusEffects)
 
 ## v3 — Week 3: Runebind (Quest Codex Shortener Web App)
 - [ ] REQ-16: MySQL schema for quests and gm_users tables

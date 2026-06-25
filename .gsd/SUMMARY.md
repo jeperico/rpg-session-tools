@@ -10,4 +10,10 @@ Commit: c49cbf1
 
 Implementer: created `week-2/CombatantType.php` (+21), `week-2/InvalidTurnException.php` (+5), `week-2/CombatantAlreadyAddedException.php` (+5), `week-2/Combatant.php` (+36), `week-2/BossCombatant.php` (+14), `week-2/Battle.php` (+96), `week-2/turnwarden.php` (+222). Total: 7 files, +399 lines.
 Reviewer: PASS — 7/7 syntax clean, strict_types/enum/#[Override]/readonly/exceptions confirmed, no heredoc/autoload/StatusEffect, all 6 functional+error tests exit 0 with correct output
+Commit: b97cc78
+
+## 2026-06-25 — Implement Week 2: Turnwarden — Combat Initiative Manager (OOP CLI)
+
+Implementer: created `week-2/CombatantType.php` (+21), `week-2/InvalidTurnException.php` (+5), `week-2/CombatantAlreadyAddedException.php` (+5), `week-2/Combatant.php` (+36), `week-2/BossCombatant.php` (+14), `week-2/Battle.php` (+96), `week-2/turnwarden.php` (+222). Total: 7 files, +399 lines.
+Reviewer: PASS — 7/7 syntax clean, strict_types/enum/#[Override]/readonly/exceptions confirmed, no heredoc/autoload/StatusEffect, all 6 functional+error tests exit 0 with correct output
 Commit: uncommitted
