@@ -133,47 +133,72 @@ Core features:
 **Runebind — The Quest Codex Shortener**
 
 ### Base Description
-A web application where Game Masters post quest descriptions and receive a short "rune code" (e.g., `A7X9`). Players enter the rune to reveal the full quest details — reward, danger level, location, and requirements. Built with PDO, sessions, and a REST API, styled with a medieval fantasy aesthetic.
+A REST API where Game Masters register, authenticate via JWT, and create quests that receive a short "rune code" (e.g., `A7X9`). Players (unauthenticated) enter the rune to reveal the full quest details. Built with PDO/SQLite, controllers, and Bearer token auth.
 
 Core features:
-- Web form for GMs to submit quests (CSRF-protected, session-authenticated)
+- GM registration and login returning a JWT token
+- Quest CRUD: create (GM only), resolve by rune (public), list (public), delete (GM only)
 - Automatic generation of short rune codes (4-6 alphanumeric characters)
-- Quest resolution page: enter rune → see full quest
-- "Adventurer accepted" counter (tracks how many times a quest was viewed/claimed)
-- REST API for programmatic access (create quest, resolve rune, list recent)
-- Pagination for the GM's quest history
-- Secure session management for GM login
+- "Accept count" incremented each time a rune is resolved
+- Standard JSON response envelope: `{success, data, error}`
+- SQLite database with auto-creation of tables on first run
+- `json_validate()` (PHP 8.3) on API input
+- QuestDanger enum: Trivial | Dangerous | Lethal | Mythic
 
 ### Stack & Technical Prerequisites
 | Layer | Technology |
 |-------|-----------|
-| Runtime | PHP 8.3 with Apache/Nginx |
+| Runtime | PHP 8.3 with built-in server (`php -S`) |
 | Type System | `declare(strict_types=1)` on all PHP files |
-| Database | MySQL 8.0 via PDO (prepared statements, transactions) |
-| Web Server | Apache (via Docker or local) |
-| Frontend | Plain HTML + CSS (medieval fantasy styling) |
-| API | JSON REST endpoints with proper HTTP status codes |
-| Security | CSRF tokens, session hardening (httponly, secure, samesite), password hashing (Argon2id) |
+| Database | SQLite via PDO (prepared statements) |
+| Auth | JWT Bearer token (manual implementation, no library) |
+| API Format | JSON REST with response envelope `{success, data, error}` |
+| Security | Argon2id password hashing, token-based auth on protected routes |
 | No Framework | Pure PHP — no Laravel, no Symfony |
-| No Composer | Manual `require` for now (Composer introduced in Week 4) |
+| No Composer | Manual `require` (Composer introduced in Week 4) |
+| No Frontend | API-only, no HTML/CSS |
+
+### File Structure
+```
+week-3/
+├── index.php               (front controller: routes to controllers)
+├── config.php              (DB path, JWT secret, constants)
+├── Database.php            (singleton PDO/SQLite, auto-creates tables)
+├── QuestDanger.php         (enum)
+├── QuestRepository.php     (CRUD for quests table)
+├── QuestService.php        (business logic: rune generation, validation)
+├── AuthService.php         (JWT encode/decode, password hash/verify)
+├── controllers/
+│   ├── AuthController.php  (POST /register, POST /login)
+│   └── QuestController.php (POST /quests, GET /quests, GET /quests/{rune}, DELETE /quests/{rune})
+└── helpers.php             (jsonResponse, getAuthToken, etc.)
+```
+
+### Scope Exclusions
+- No frontend (HTML/CSS) — API only
+- No CSRF (not applicable to API)
+- No sessions — JWT Bearer token only
+- No pagination — simple list
+- No quest expiration (`expires_at` removed)
+- No Composer — manual require
 
 ### Base Accept Points
-- [ ] MySQL schema: `quests` table (`id`, `rune_code` UNIQUE, `title`, `description`, `reward_gold`, `danger_level`, `location`, `created_by`, `accept_count`, `created_at`, `expires_at`); `gm_users` table (`id`, `username`, `password_hash`, `created_at`)
-- [ ] `Database` singleton class with PDO connection using `PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION`, `PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC`, `PDO::ATTR_EMULATE_PREPARES => false`
-- [ ] `QuestRepository` class with full CRUD: `create()`, `findByRune(string $rune): ?array`, `incrementAcceptCount(string $rune): bool`, `listRecent(int $page, int $perPage): array`, `deleteByRune(string $rune): bool`
-- [ ] `QuestService` class handling business logic: `generateRune(): string` (ensures uniqueness), `validateQuestData(array $data): array` (returns error array or empty), `resolveRune(string $rune): ?array`
-- [ ] GM registration and login with `password_hash()` (Argon2id) and `password_verify()`
-- [ ] Session configuration: `session.cookie_httponly=1`, `session.cookie_secure=1`, `session.cookie_samesite=Lax`, `session.use_strict_mode=1`, `session_regenerate_id(true)` on login
-- [ ] CSRF token generation and validation on all state-changing forms
-- [ ] Web routes: `GET /` (quest resolver form), `POST /resolve` (show quest), `GET /gm/login`, `POST /gm/login`, `GET /gm/dashboard` (quest list with pagination), `GET /gm/quest/new`, `POST /gm/quest/create`, `POST /gm/quest/delete`
-- [ ] REST API routes: `POST /api/quests` (create, returns 201), `GET /api/quests/{rune}` (resolve, returns 200 or 404), `GET /api/quests` (list with pagination), `DELETE /api/quests/{rune}` (GM only, returns 200 or 403)
-- [ ] `json_validate()` (PHP 8.3) used on API input before `json_decode()`
-- [ ] Proper HTTP status codes: 200, 201, 400, 403, 404, 422, 500
-- [ ] Form validation: title required (max 120 chars), description required (max 2000), reward_gold as positive int, danger_level as Enum string (Trivial, Dangerous, Lethal, Mythic), location max 100 chars
-- [ ] Danger level as PHP Enum: `QuestDanger: Trivial | Dangerous | Lethal | Mythic` with `getColor(): string` for UI styling
-- [ ] Medieval fantasy CSS styling: parchment backgrounds, rune-like fonts, gold/brown color palette, decorative borders
-- [ ] All database queries use prepared statements; no string concatenation in SQL
-- [ ] Transaction used when creating a quest + logging the creation event (if audit table added)
+- [ ] SQLite schema auto-created: `quests` table (`id`, `rune_code` UNIQUE, `title`, `description`, `reward_gold`, `danger_level`, `location`, `created_by`, `accept_count`, `created_at`); `gm_users` table (`id`, `username`, `password_hash`, `created_at`)
+- [ ] `Database` singleton with PDO/SQLite: `ERRMODE_EXCEPTION`, `FETCH_ASSOC`, `EMULATE_PREPARES=false`
+- [ ] `QuestRepository`: `create()`, `findByRune(): ?array`, `incrementAcceptCount()`, `listAll(): array`, `deleteByRune(): bool`
+- [ ] `QuestService`: `generateRune(): string` (unique), `validateQuestData(): array` (returns errors or empty)
+- [ ] `AuthService`: `register()`, `login()`, `generateToken()`, `validateToken()` — JWT with HMAC-SHA256, Argon2id for passwords
+- [ ] `QuestDanger` enum: `Trivial | Dangerous | Lethal | Mythic`
+- [ ] `json_validate()` used on all API input before `json_decode()`
+- [ ] Response envelope: `{"success": bool, "data": mixed, "error": ?string}`
+- [ ] Protected endpoints require `Authorization: Bearer <token>` header
+- [ ] Public endpoints: `GET /quests`, `GET /quests/{rune}` (increments accept_count)
+- [ ] GM endpoints: `POST /quests` (create), `DELETE /quests/{rune}` (own quests only)
+- [ ] Auth endpoints: `POST /register`, `POST /login` (returns JWT)
+- [ ] Proper HTTP status codes: 200, 201, 400, 401, 404, 422
+- [ ] Form validation: title required (max 120), description required (max 2000), reward_gold positive int, danger_level valid enum, location max 100
+- [ ] All queries use prepared statements
+- [ ] Run with `php -S localhost:8000 index.php`
 
 ---
 

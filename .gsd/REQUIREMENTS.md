@@ -22,14 +22,14 @@
 - [x] REQ-17: Add combatants mid-battle (reinforcements)
 - [x] REQ-18: Plain text output with emoji for battle state (no Heredoc, no StatusEffects)
 
-## v3 — Week 3: Runebind (Quest Codex Shortener Web App)
-- [ ] REQ-16: MySQL schema for quests and gm_users tables
-- [ ] REQ-17: Database singleton, QuestRepository, QuestService classes
-- [ ] REQ-18: GM registration/login with Argon2id, secure sessions, CSRF
-- [ ] REQ-19: Web routes for quest creation, resolution, GM dashboard with pagination
-- [ ] REQ-20: REST API routes with proper HTTP status codes and json_validate()
-- [ ] REQ-21: QuestDanger enum, form validation, medieval fantasy CSS
-- [ ] REQ-22: All queries via prepared statements; transactions where needed
+## v3 — Week 3: Runebind (Quest Codex Shortener API)
+- [ ] REQ-19: SQLite schema auto-created (quests + gm_users tables)
+- [ ] REQ-20: Database singleton, QuestRepository, QuestService, AuthService classes
+- [ ] REQ-21: GM registration/login with Argon2id + JWT Bearer token auth
+- [ ] REQ-22: REST endpoints: POST /register, POST /login, POST /quests, GET /quests, GET /quests/{rune}, DELETE /quests/{rune}
+- [ ] REQ-23: json_validate() on API input, response envelope {success, data, error}
+- [ ] REQ-24: QuestDanger enum, form validation, proper HTTP status codes
+- [ ] REQ-25: All queries via prepared statements; accept_count incremented on resolve
 
 ## v4 — Week 4: Chroniclekeep (Campaign Timeline API)
 - [ ] REQ-23: Composer PSR-4 project structure with proper separation of concerns
