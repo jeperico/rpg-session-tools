@@ -14,13 +14,14 @@
 **Wyrmroll — The Dice Pool Engine**
 
 ### Base Description
-A command-line dice rolling utility designed for Game Masters running online RPG sessions. It handles standard polyhedral dice (d4, d6, d8, d10, d12, d20, d100) with support for dice pools, modifiers, and multiple roll modes. The output is formatted for easy copy-paste into Discord, Zoom chat, or VTT platforms.
+A single-shot command-line dice roller. The GM runs the script, enters a dice notation via `readline()`, sees the result with individual die values and emoji markers, and the program exits. Simple, fast, no session persistence.
 
 Core features:
-- Roll single dice or dice pools (e.g., `3d6+2`, `2d20kh1` — keep highest)
-- Calculate statistics across a roll session (total, average, min, max, criticals, fumbles)
-- Support for advantage/disadvantage (roll twice, keep highest/lowest)
-- Export formatted results using Heredoc for clean chat integration
+- Prompt for dice notation via `readline()` (interactive terminal input)
+- Parse notation: `<count>d<faces>[+|-<modifier>]` — count defaults to 1 if omitted (e.g., `d20` = `1d20`)
+- Roll dice, show each individual result with 🎯 (crit = max face) and 💀 (fumble = 1) markers
+- Display modifier separately and final total
+- Exit after one roll; exit with error code on invalid input
 - No external dependencies — pure PHP arrays, functions, and control flow
 
 ### Stack & Technical Prerequisites
@@ -28,20 +29,26 @@ Core features:
 |-------|-----------|
 | Runtime | PHP 8.3 CLI |
 | Type System | `declare(strict_types=1)` enforced |
-| Core Concepts | Arrays (indexed, associative), `match` expressions, loops (`for`, `foreach`), string interpolation, Heredoc/Nowdoc, basic functions |
+| Core Concepts | Arrays (indexed, associative), loops (`for`, `foreach`), string interpolation, basic functions, `readline()` |
 | No OOP | Procedural code only — no classes, no objects |
-| No Database | In-memory arrays only |
-| No Web | CLI execution only (`php script.php`) |
+| No Database | No persistence |
+| No Web | CLI execution only (`php wyrmroll.php`) |
+
+### Scope Exclusions (deferred or removed)
+- No advantage/disadvantage (no `kh`/`kl` syntax)
+- No session loop or multi-roll stats tracking
+- No `match`-based roll quality classification
+- No Heredoc (plain text output with emoji is sufficient)
+- No exceptions — validation uses `if` checks + `exit(1)`
 
 ### Base Accept Points
-- [ ] Accept a dice notation string (e.g., `"3d6+2"`, `"1d20"`, `"2d20kh1"`) and parse it correctly
-- [ ] Roll the correct number of dice with the correct faces, apply modifiers, and return each individual result + total
-- [ ] Support at least three roll modes: **normal**, **advantage** (keep highest), **disadvantage** (keep lowest)
-- [ ] Track a "session" of rolls in an array and calculate: total rolls, average roll, number of critical successes (max value), number of fumbles (1)
-- [ ] Format output using Heredoc for clean copy-paste into chat platforms (include emoji indicators for crits/fumbles)
-- [ ] Use `match` expressions to classify roll quality (e.g., `Crit`, `Success`, `Mixed`, `Failure`, `Fumble` based on thresholds)
-- [ ] Handle invalid input gracefully (e.g., `"abc"`, `"0d6"`, negative dice count) with clear error messages — no exceptions yet, just validation and early returns
+- [ ] Prompt user for dice notation via `readline()`
+- [ ] Parse `<count>d<faces>[+|-<modifier>]` — count defaults to 1 when omitted
+- [ ] Roll the correct number of dice with the correct faces, apply modifier, return individual results + total
+- [ ] Output format: `🎲 3d6+2 → [4, 6🎯, 1💀] + 2 = 13` (emoji on crits and fumbles)
+- [ ] Handle invalid input with clear error message and `exit(1)` — no exceptions, just `if` validation
 - [ ] All functions must declare parameter types and return types; `strict_types` enabled in every file
+- [ ] Procedural only — no classes, no objects, no autoloading
 
 ---
 
